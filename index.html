@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de Lavadoras | La Burbuja Feliz</title>
+  
+  <!-- Tailwind CSS for utility classes -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Supabase and other libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Custom Styles -->
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-secondary: #ffffff;
+      --bg-muted: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --border-color: #e2e8f0;
+      --brand-primary: #3b82f6;
+      --brand-secondary: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      font-family: 'Inter', sans-serif;
+    }
+    
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    
+    .content-section {
+      display: none;
+    }
+    
+    .content-section.active {
+      display: block;
+    }
+
+    /* Custom scrollbar for better aesthetics */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-muted);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Animation for content switching */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .content-section.active {
+        animation: fadeIn 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+
+<body class="antialiased">
+  <div class="flex h-screen bg-gray-100">
+    <!-- Sidebar / Navigation -->
+    <aside id="sidebar" class="w-64 bg-white shadow-lg flex-col justify-between hidden lg:flex transition-all duration-300">
+        <div>
+            <div class="h-20 flex items-center justify-center border-b border-gray-200">
+                <h1 class="text-xl font-bold text-blue-600">🫧 La Burbuja Feliz</h1>
+            </div>
+            <nav class="mt-4 px-2">
+                <button data-target="dashboard" class="nav-btn w-full flex items-center text-gray-600 py-3 px-4 my-1 transition-colors duration-200 justify-start hover:bg-blue-50 hover:text-blue-600 rounded-lg active">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    <span class="mx-4 font-medium">Dashboard</span>
+                </button>
+                 <button data-target="clientes" class="nav-btn w-full flex items-center text-gray-600 py-3 px-4 my-1 transition-colors duration-200 justify-start hover:bg-blue-50 hover:text-blue-600 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    <span class="mx-4 font-medium">Clientes</span>
+                </button>
+                <button data-target="pendientes" class="nav-btn w-full flex items-center text-gray-600 py-3 px-4 my-1 transition-colors duration-200 justify-start hover:bg-blue-50 hover:text-blue-600 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v.01M12 12v.01M12 12v-2m0 2a2.47 2.47 0 01-.599-.1M12 12a2.47 2.47 0 00.599-.1m-4.381 3.381A2.47 2.47 0 016.1 15.1M12 15.1a2.47 2.47 0 01.599-.1m0 0a2.47 2.47 0 00.599.1m3.781 3.381A2.47 2.47 0 0017.9 15.1M12 15.1a2.47 2.47 0 00.599.1M12 15.1v-2m0 2a2.47 2.47 0 01-.599.1M12 15.1a2.47 2.47 0 00-.599-.1m-4.381-3.381A2.47 2.47 0 006.1 12.9M12 12.9a2.47 2.47 0 01-.599.1m0 0a2.47 2.47 0 00-.599-.1m3.781-3.381A2.47 2.47 0 0117.9 12.9M12 12.9a2.47 2.47 0 00-.599.1"></path></svg>
+                    <span class="mx-4 font-medium">Pagos Pendientes</span>
+                </button>
+                <button data-target="gastos" class="nav-btn w-full flex items-center text-gray-600 py-3 px-4 my-1 transition-colors duration-200 justify-start hover:bg-blue-50 hover:text-blue-600 rounded-lg">
+                   <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"></path></svg>
+                    <span class="mx-4 font-medium">Gastos</span>
+                </button>
+                <button data-target="base-datos" class="nav-btn w-full flex items-center text-gray-600 py-3 px-4 my-1 transition-colors duration-200 justify-start hover:bg-blue-50 hover:text-blue-600 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7a8 8 0 0116 0M12 11a4 4 0 100-8 4 4 0 000 8z"></path></svg>
+                    <span class="mx-4 font-medium">Consultas</span>
+                </button>
+                 <button data-target="utilidades" class="nav-btn w-full flex items-center text-gray-600 py-3 px-4 my-1 transition-colors duration-200 justify-start hover:bg-blue-50 hover:text-blue-600 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <span class="mx-4 font-medium">Utilidades</span>
+                </button>
+            </nav>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="bg-white shadow-md lg:hidden">
+            <div class="container mx-auto px-4 sm:px-6 py-4 flex justify-between items-center">
+                 <h1 class="text-xl font-bold text-blue-600">🫧 La Burbuja Feliz</h1>
+                <button id="mobile-menu-button" class="text-gray-500 focus:outline-none focus:text-gray-700">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                </button>
+            </div>
+            <div id="mobile-menu" class="hidden px-2 pt-2 pb-4 space-y-1 sm:px-3">
+                 <!-- Mobile buttons will be dynamically added here -->
+            </div>
+        </header>
+      
+      <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100">
+        <div class="container mx-auto px-4 py-6 sm:px-6 sm:py-8">
+          
+          <!-- Dashboard Section -->
+          <section id="dashboard" class="content-section active">
+            <h2 class="text-2xl sm:text-3xl font-semibold text-gray-700 mb-4">Dashboard</h2>
+            <div class="p-4 sm:p-6 bg-white rounded-xl shadow-lg mb-6">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 flex-wrap">
+                    <p class="font-medium text-gray-600 shrink-0">Filtrar por:</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button class="dash-period-btn bg-blue-500 text-white px-4 py-2 rounded-lg shadow-sm hover:bg-blue-600 transition text-sm sm:text-base" data-period="day">Día</button>
+                        <button class="dash-period-btn bg-white text-gray-700 px-4 py-2 rounded-lg border hover:bg-gray-50 transition text-sm sm:text-base" data-period="week">Semana</button>
+                        <button class="dash-period-btn bg-white text-gray-700 px-4 py-2 rounded-lg border hover:bg-gray-50 transition text-sm sm:text-base" data-period="month">Mes</button>
+                        <button class="dash-period-btn bg-white text-gray-700 px-4 py-2 rounded-lg border hover:bg-gray-50 transition text-sm sm:text-base" data-period="year">Año</button>
+                    </div>
+                    <div id="filtro-dashboard-selectores" class="w-full sm:w-auto"></div>
+                </div>
+            </div>
+            <div id="dashboard-display">
+                <!-- Dashboard stats will be rendered here -->
+            </div>
+          </section>
+
+          <!-- Clientes Section -->
+          <section id="clientes" class="content-section">
+             <h2 class="text-2xl sm:text-3xl font-semibold text-gray-700 mb-4">Clientes</h2>
+             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-1 space-y-6">
+                    <!-- Registro Manual -->
+                    <div class="p-4 sm:p-6 bg-white rounded-xl shadow-lg">
+                         <h3 class="text-xl font-semibold mb-4 text-gray-700">Registrar Cliente</h3>
+                         <form id="form-cliente" class="space-y-4">
+                            <input id="cliente-nombre" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Nombre completo" required>
+                            <input id="cliente-telefono" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Teléfono">
+                            <input id="cliente-colonia" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Colonia">
+                            <input id="cliente-direccion" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Dirección">
+                            <div class="grid grid-cols-2 gap-4">
+                               <select id="cliente-paquete" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                  <option value="3">3 horas</option>
+                                  <option value="6">6 horas</option>
+                                  <option value="24">24 horas</option>
+                                </select>
+                                <input id="cliente-precio" type="number" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" min="0" step="0.01" placeholder="Precio">
+                            </div>
+                             <div class="grid grid-cols-2 gap-4">
+                                <input id="cliente-fecha" type="date" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <select id="cliente-lavadora" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="11">11 kg</option>
+                                    <option value="13">13 kg</option>
+                                    <option value="15">15 kg</option>
+                                    <option value="16">16 kg</option>
+                                </select>
+                             </div>
+                            <button class="w-full bg-blue-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-600 transition-colors shadow-md" type="submit">Guardar Cliente</button>
+                         </form>
+                    </div>
+                    <!-- OCR -->
+                     <div class="p-4 sm:p-6 bg-white rounded-xl shadow-lg">
+                         <h3 class="text-xl font-semibold mb-4 text-gray-700">Registro por Imagen (OCR)</h3>
+                         <div class="flex gap-4">
+                            <button class="flex-1 bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 transition-colors" id="btn-upload-file">Subir Archivo</button>
+                            <button class="flex-1 bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 transition-colors" id="btn-open-camera">Tomar Foto</button>
+                            <input type="file" id="ocr-input" accept="image/*" class="hidden">
+                            <input type="file" id="ocr-camera-input" accept="image/*" capture="environment" class="hidden">
+                        </div>
+                         <div id="ocr-status" class="mt-4 text-sm text-center text-gray-500"></div>
+                     </div>
+                </div>
+                <div class="lg:col-span-2 p-4 sm:p-6 bg-white rounded-xl shadow-lg">
+                    <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+                        <h3 class="text-xl font-semibold text-gray-700">Lista de Clientes</h3>
+                        <div class="flex items-center gap-2">
+                            <input type="date" id="filtro-clientes-dia" class="px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-auto">
+                            <button class="bg-gray-100 text-gray-600 px-3 py-2 rounded-lg hover:bg-gray-200 shrink-0" id="btn-limpiar-filtro-dia">Todos</button>
+                        </div>
+                    </div>
+                    <div id="lista-clientes-container" class="space-y-4 h-[calc(100vh-20rem)] overflow-y-auto pr-2"></div>
+                </div>
+             </div>
+          </section>
+
+          <!-- Pagos Pendientes Section -->
+          <section id="pendientes" class="content-section">
+             <h2 class="text-2xl sm:text-3xl font-semibold text-gray-700 mb-4">Pagos Pendientes</h2>
+             <div class="p-4 sm:p-6 bg-white rounded-xl shadow-lg mb-6">
+                 <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 flex-wrap">
+                     <p class="font-medium text-gray-600 shrink-0">Filtrar por:</p>
+                     <div class="flex flex-wrap gap-2">
+                         <button class="pago-period-btn bg-blue-500 text-white px-4 py-2 rounded-lg shadow-sm hover:bg-blue-600 transition text-sm sm:text-base" data-period="day">Día</button>
+                         <button class="pago-period-btn bg-white text-gray-700 px-4 py-2 rounded-lg border hover:bg-gray-50 transition text-sm sm:text-base" data-period="week">Semana</button>
+                         <button class="pago-period-btn bg-white text-gray-700 px-4 py-2 rounded-lg border hover:bg-gray-50 transition text-sm sm:text-base" data-period="month">Mes</button>
+                         <button class="pago-period-btn bg-white text-gray-700 px-4 py-2 rounded-lg border hover:bg-gray-50 transition text-sm sm:text-base" data-period="year">Año</button>
+                     </div>
+                     <div id="filtro-pendientes-selectores" class="w-full sm:w-auto"></div>
+                 </div>
+             </div>
+             <div id="lista-pendientes" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                <!-- Pending payments will be rendered here -->
+             </div>
+          </section>
+
+          <!-- Gastos Section -->
+          <section id="gastos" class="content-section">
+            <h2 class="text-2xl sm:text-3xl font-semibold text-gray-700 mb-4">Gestión de Gastos</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-1 p-4 sm:p-6 bg-white rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-700">Registrar Gasto</h3>
+                    <form id="form-gasto" class="space-y-4">
+                        <input id="gasto-descripcion" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Descripción" required>
+                        <input id="gasto-monto" type="number" step="0.01" min="0" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Monto" required>
+                        <input id="gasto-fecha" type="date" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button class="w-full bg-blue-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-600 transition-colors shadow-md" type="submit">Guardar Gasto</button>
+                    </form>
+                </div>
+                <div class="lg:col-span-2 p-4 sm:p-6 bg-white rounded-xl shadow-lg">
+                     <div class="flex flex-col sm:flex-row justify-between items-start mb-4 gap-4">
+                        <h3 class="text-xl font-semibold text-gray-700 shrink-0">Historial de Gastos</h3>
+                         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 flex-wrap w-full">
+                            <div class="flex flex-wrap gap-2">
+                                <button class="gasto-period-btn bg-blue-500 text-white px-4 py-2 rounded-lg shadow-sm hover:bg-blue-600 transition text-sm sm:text-base" data-period="day">Día</button>
+                                <button class="gasto-period-btn bg-white text-gray-700 px-4 py-2 rounded-lg border hover:bg-gray-50 transition text-sm sm:text-base" data-period="week">Semana</button>
+                                <button class="gasto-period-btn bg-white text-gray-700 px-4 py-2 rounded-lg border hover:bg-gray-50 transition text-sm sm:text-base" data-period="month">Mes</button>
+                                <button class="gasto-period-btn bg-white text-gray-700 px-4 py-2 rounded-lg border hover:bg-gray-50 transition text-sm sm:text-base" data-period="year">Año</button>
+                            </div>
+                            <div id="filtro-gastos-selectores" class="w-full sm:w-auto"></div>
+                        </div>
+                    </div>
+                    <div id="lista-gastos" class="space-y-3 h-[calc(100vh-20rem)] overflow-y-auto pr-2"></div>
+                </div>
+            </div>
+          </section>
+
+          <!-- Consultas Section -->
+          <section id="base-datos" class="content-section">
+              <h2 class="text-2xl sm:text-3xl font-semibold text-gray-700 mb-4">Consultar Base de Datos</h2>
+               <div class="p-4 sm:p-6 bg-white rounded-xl shadow-lg mb-6">
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <input id="search-nombre" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Buscar por nombre...">
+                    <input id="search-colonia" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Buscar por colonia...">
+                 </div>
+               </div>
+               <div id="database-results" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                 <!-- Search results will be rendered here -->
+               </div>
+          </section>
+          
+          <!-- Utilidades Section -->
+           <section id="utilidades" class="content-section">
+               <h2 class="text-2xl sm:text-3xl font-semibold text-gray-700 mb-4">Utilidades y Exportación</h2>
+               <div class="p-4 sm:p-6 bg-white rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-700">Exportar a Excel</h3>
+                    <p class="text-gray-500 mb-4">Selecciona el periodo para generar tu reporte.</p>
+                    <div class="flex flex-col sm:flex-row items-center gap-4 mb-4 flex-wrap">
+                         <div class="flex flex-wrap gap-2">
+                             <button class="period-btn bg-blue-500 text-white px-4 py-2 rounded-lg" data-period="day">Día</button>
+                             <button class="period-btn bg-white text-gray-700 px-4 py-2 rounded-lg border" data-period="month">Mes</button>
+                             <button class="period-btn bg-white text-gray-700 px-4 py-2 rounded-lg border" data-period="year">Año</button>
+                             <button class="period-btn bg-white text-gray-700 px-4 py-2 rounded-lg border" data-period="custom">Personalizado</button>
+                         </div>
+                    </div>
+                    <div id="export-custom-range" class="hidden flex-col sm:flex-row items-center gap-4 mb-4">
+                        <input type="date" id="export-date-start" class="px-4 py-2 border rounded-lg">
+                        <span class="text-gray-500">a</span>
+                        <input type="date" id="export-date-end" class="px-4 py-2 border rounded-lg">
+                    </div>
+                    <div id="export-summary" class="text-gray-600 mb-4 h-6"></div>
+                    <button id="btn-exportar" class="w-full sm:w-auto bg-green-500 text-white font-semibold py-2 px-6 rounded-lg hover:bg-green-600 transition-colors shadow-md">
+                        Exportar a Excel
+                    </button>
+               </div>
+           </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <!-- Generic Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-sm">
+        <h3 id="modal-message" class="text-lg font-semibold text-center mb-4">¿Estás seguro?</h3>
+        <div class="flex justify-center gap-4">
+            <button id="modal-btn-cancel" class="px-6 py-2 rounded-lg bg-gray-200 hover:bg-gray-300">Cancelar</button>
+            <button id="modal-btn-confirm" class="px-6 py-2 rounded-lg bg-red-500 text-white hover:bg-red-600">Confirmar</button>
+        </div>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div id="payment-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-sm">
+        <h3 id="payment-modal-title" class="text-lg font-semibold mb-4">Añadir Pago</h3>
+        <form id="payment-form" class="space-y-4">
+            <input type="hidden" id="payment-cliente-id">
+            <input id="payment-amount" type="number" step="0.01" class="w-full px-4 py-2 border rounded-lg" placeholder="Monto del abono" required>
+            <div class="flex justify-end gap-4">
+                <button type="button" id="payment-modal-btn-cancel" class="px-6 py-2 rounded-lg bg-gray-200 hover:bg-gray-300">Cancelar</button>
+                <button type="submit" class="px-6 py-2 rounded-lg bg-green-500 text-white hover:bg-green-600">Guardar Pago</button>
+            </div>
+        </form>
+    </div>
+  </div>
+
+  <!-- Edit Client Modal -->
+  <div id="edit-cliente-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <h3 class="text-lg font-semibold mb-4">Editar Cliente</h3>
+        <form id="edit-cliente-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input type="hidden" id="edit-id">
+            <input id="edit-nombre" class="w-full px-4 py-2 border rounded-lg sm:col-span-2" required placeholder="Nombre">
+            <input id="edit-telefono" class="w-full px-4 py-2 border rounded-lg" placeholder="Teléfono">
+            <input id="edit-colonia" class="w-full px-4 py-2 border rounded-lg" placeholder="Colonia">
+            <input id="edit-direccion" class="w-full px-4 py-2 border rounded-lg sm:col-span-2" placeholder="Dirección">
+            <input id="edit-horas" type="number" class="w-full px-4 py-2 border rounded-lg" min="0" placeholder="Horas">
+            <input id="edit-precio" type="number" class="w-full px-4 py-2 border rounded-lg" min="0" step="0.01" placeholder="Precio">
+            <input id="edit-fecha" type="date" class="w-full px-4 py-2 border rounded-lg">
+            <select id="edit-lavadora" class="w-full px-4 py-2 border rounded-lg">
+                <option value="11">11 kg</option>
+                <option value="13">13 kg</option>
+                <option value="15">15 kg</option>
+                <option value="16">16 kg</option>
+            </select>
+            <div class="sm:col-span-2 flex justify-end gap-4">
+                <button type="button" id="edit-modal-btn-cancel" class="px-6 py-2 rounded-lg bg-gray-200 hover:bg-gray-300">Cancelar</button>
+                <button type="submit" class="px-6 py-2 rounded-lg bg-blue-500 text-white hover:bg-blue-600">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // --- GLOBAL STATE ---
+      let clientes = [];
+      let gastos = [];
+      let pagosArchivados = [];
+      let confirmCallback = null;
+      let filtroClientesDia = '';
+      
+      // State for filters
+      let exportConfig = { period: 'day', start: '', end: '' };
+      let dashConfig = { period: 'day', date: '', week: '', month: '', year: '' };
+      let pendientesConfig = { period: 'day', date: '', week: '', month: '' };
+      let gastosConfig = { period: 'day', date: '', week: '', month: '', year: '' };
+
+      // --- SUPABASE CLIENT ---
+      const supabaseUrl = 'https://hipyggnmxjleysmuwgal.supabase.co';
+      const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhpcHlnZ25teGpsZXlzbXV3Z2FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcwMjg0MDcsImV4cCI6MjA3MjYwNDQwN30.Ww1u-5Q8nsG5r7E3jPkwGHASTXHnn0K4HuWNok3N4S8';
+      const sb = supabase.createClient(supabaseUrl, supabaseKey);
+
+      // --- DOM ELEMENTS ---
+      const allNavButtons = document.querySelectorAll('.nav-btn');
+      const allContentSections = document.querySelectorAll('.content-section');
+      const mobileMenuButton = document.getElementById('mobile-menu-button');
+      const mobileMenu = document.getElementById('mobile-menu');
+      
+      // Modals
+      const confirmModal = document.getElementById('confirm-modal');
+      const modalMessage = document.getElementById('modal-message');
+      const paymentModal = document.getElementById('payment-modal');
+      const paymentForm = document.getElementById('payment-form');
+      const editModal = document.getElementById('edit-cliente-modal');
+      const editForm = document.getElementById('edit-cliente-form');
+
+      // Containers
+      const dashboardDisplay = document.getElementById('dashboard-display');
+      const listaClientesContainer = document.getElementById('lista-clientes-container');
+      const listaPendientesContainer = document.getElementById('lista-pendientes');
+      const listaGastosContainer = document.getElementById('lista-gastos');
+      const databaseResults = document.getElementById('database-results');
+      
+      // Forms & Inputs
+      const formCliente = document.getElementById('form-cliente');
+      const formGasto = document.getElementById('form-gasto');
+      const ocrInput = document.getElementById('ocr-input');
+      const ocrCameraInput = document.getElementById('ocr-camera-input');
+      const ocrStatus = document.getElementById('ocr-status');
+
+      // --- UTILITY FUNCTIONS ---
+      const formatDate = (dateStr) => {
+        if (!dateStr) return 'Fecha inválida';
+        const date = new Date(dateStr);
+        return date.toLocaleDateString('es-MX', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' });
+      };
+      const formatCurrency = (amount) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount || 0);
+      const getTodayString = () => new Date().toISOString().split('T')[0];
+
+      const getRangeFromPeriod = (config) => {
+          const now = new Date();
+          let start, end;
+
+          switch (config.period) {
+              case 'day':
+                  const day = config.date ? new Date(config.date + 'T00:00:00') : now;
+                  start = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+                  end = new Date(start.getTime() + 86400000);
+                  break;
+              case 'week':
+                  let weekStart = config.week ? new Date(config.week) : now;
+                  const dayOfWeek = weekStart.getDay();
+                  start = new Date(weekStart.setDate(weekStart.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1)));
+                  start.setHours(0,0,0,0);
+                  end = new Date(start.getTime() + 7 * 86400000);
+                  break;
+              case 'month':
+                  const monthDate = config.month ? new Date(config.month + '-02T00:00:00') : now;
+                  start = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+                  end = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 1);
+                  break;
+              case 'year':
+                  const year = config.year || now.getFullYear();
+                  start = new Date(year, 0, 1);
+                  end = new Date(parseInt(year) + 1, 0, 1);
+                  break;
+              case 'custom':
+                  if (!config.start || !config.end) return { start: null, end: null };
+                  start = new Date(config.start + 'T00:00:00');
+                  end = new Date(config.end + 'T00:00:00');
+                  end.setDate(end.getDate() + 1);
+                  break;
+              default:
+                  return { start: null, end: null };
+          }
+          return { start, end };
+      };
+
+      // --- MODAL & UI FUNCTIONS ---
+      const showModal = (modalElement) => modalElement.classList.replace('hidden', 'flex');
+      const hideModal = (modalElement) => modalElement.classList.replace('flex', 'hidden');
+
+      const showConfirmModal = (message, onConfirm) => {
+        modalMessage.textContent = message;
+        confirmCallback = onConfirm;
+        showModal(confirmModal);
+      };
+
+      const switchSection = (targetId) => {
+        allContentSections.forEach(section => section.classList.toggle('active', section.id === targetId));
+        document.querySelectorAll('.nav-btn').forEach(b => {
+            if (b.dataset.target === targetId) {
+                b.classList.add('bg-blue-50', 'text-blue-600', 'active');
+            } else {
+                b.classList.remove('bg-blue-50', 'text-blue-600', 'active');
+            }
+        });
+
+        if (window.innerWidth < 1024) {
+          mobileMenu.classList.add('hidden');
+        }
+      };
+
+      // --- RENDER FUNCTIONS ---
+      
+      const renderClientes = () => {
+          let clientesFiltrados = filtroClientesDia ? clientes.filter(c => c.fecha === filtroClientesDia) : clientes;
+          
+          const clientesPorDia = clientesFiltrados.reduce((acc, cliente) => {
+              const fecha = cliente.fecha || 'Sin fecha';
+              if (!acc[fecha]) acc[fecha] = [];
+              acc[fecha].push(cliente);
+              return acc;
+          }, {});
+
+          listaClientesContainer.innerHTML = '';
+          if (Object.keys(clientesPorDia).length === 0) {
+              listaClientesContainer.innerHTML = `<p class="text-center text-gray-500 py-8">No hay clientes para mostrar.</p>`;
+              return;
+          }
+
+          Object.keys(clientesPorDia).sort((a, b) => new Date(b) - new Date(a)).forEach(fecha => {
+              const grupo = clientesPorDia[fecha];
+              const diaContainer = document.createElement('div');
+              
+              const diaHeader = document.createElement('h4');
+              diaHeader.className = "text-lg font-semibold text-blue-600 mb-2 pb-2 border-b";
+              diaHeader.innerHTML = `${formatDate(fecha)} <span class="text-sm font-normal text-gray-500">(${grupo.length} clientes)</span>`;
+              diaContainer.appendChild(diaHeader);
+              
+              const clientListDiv = document.createElement('div');
+              clientListDiv.className = 'space-y-3';
+              
+              grupo.sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '')).forEach(cliente => {
+                  const pagado = (cliente.pagos || []).reduce((sum, p) => sum + (p.monto || 0), 0);
+                  const debe = (cliente.precio || 0) - pagado;
+                  const statusBadge = debe <= 0 
+                      ? `<span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full">Pagado</span>`
+                      : `<span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded-full">Debe ${formatCurrency(debe)}</span>`;
+                  
+                  const clienteDiv = document.createElement('div');
+                  clienteDiv.className = 'bg-gray-50 p-4 rounded-lg border border-gray-200';
+                  clienteDiv.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <p class="font-semibold text-gray-800">${cliente.nombre || 'Sin nombre'}</p>
+                        ${statusBadge}
+                    </div>
+                    <div class="text-sm text-gray-600 mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+                        <p><span class="font-medium">Tel:</span> ${cliente.telefono || '-'}</p>
+                        <p><span class="font-medium">Colonia:</span> ${cliente.colonia || '-'}</p>
+                        <p class="col-span-2"><span class="font-medium">Dirección:</span> ${cliente.direccion || '-'}</p>
+                        <p><span class="font-medium">Horas:</span> ${cliente.horas || 0}</p>
+                        <p><span class="font-medium">Precio:</span> ${formatCurrency(cliente.precio)}</p>
+                        <p><span class="font-medium">Lavadora:</span> ${cliente.lavadoras || '-'} kg</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-4">
+                        <button class="btn-add-payment text-sm bg-green-500 text-white px-3 py-1 rounded-md hover:bg-green-600" data-id="${cliente.id}">Abonar</button>
+                        <button class="btn-pago-completo text-sm bg-blue-500 text-white px-3 py-1 rounded-md hover:bg-blue-600" data-id="${cliente.id}">Pago Completo</button>
+                        <button class="btn-edit-cliente text-sm bg-yellow-500 text-white px-3 py-1 rounded-md hover:bg-yellow-600" data-id="${cliente.id}">Editar</button>
+                        <button class="btn-del-cliente text-sm bg-red-500 text-white px-3 py-1 rounded-md hover:bg-red-600" data-id="${cliente.id}">Eliminar</button>
+                    </div>
+                  `;
+                  clientListDiv.appendChild(clienteDiv);
+              });
+              diaContainer.appendChild(clientListDiv);
+              listaClientesContainer.appendChild(diaContainer);
+          });
+      };
+      
+      const renderPendientes = () => {
+          const { start, end } = getRangeFromPeriod(pendientesConfig);
+          const pendientes = clientes.filter(c => {
+              if (!c.fecha) return false;
+              const pagado = (c.pagos || []).reduce((sum, p) => sum + (p.monto || 0), 0);
+              const fechaCliente = new Date(c.fecha + 'T00:00:00');
+              return (c.precio || 0) > pagado && start && end && fechaCliente >= start && fechaCliente < end;
+          });
+
+          listaPendientesContainer.innerHTML = '';
+          if (pendientes.length === 0) {
+              listaPendientesContainer.innerHTML = `<p class="text-center text-gray-500 py-8 col-span-full">No hay pagos pendientes en este periodo.</p>`;
+              return;
+          }
+
+          pendientes.forEach(cliente => {
+              const pagado = (cliente.pagos || []).reduce((sum, p) => sum + (p.monto || 0), 0);
+              const debe = (cliente.precio || 0) - pagado;
+              const card = document.createElement('div');
+              card.className = 'bg-white p-4 rounded-xl shadow-lg border-l-4 border-yellow-400';
+              card.innerHTML = `
+                  <p class="font-semibold text-gray-800">${cliente.nombre}</p>
+                  <p class="text-sm text-gray-500">${cliente.telefono || '-'}</p>
+                  <p class="text-sm text-gray-500">Ingreso: ${formatDate(cliente.fecha)}</p>
+                  <p class="mt-2 text-lg font-bold text-red-600">Pendiente: ${formatCurrency(debe)}</p>
+                   <div class="text-sm mt-2">
+                       <p class="font-medium">Abonos:</p>
+                       <ul class="list-disc list-inside text-gray-600">
+                           ${(cliente.pagos||[]).map(p=>`<li>${formatDate(p.fecha)}: <span class='font-semibold text-green-700'>${formatCurrency(p.monto)}</span></li>`).join('') || '<li class="text-gray-400">Sin abonos</li>'}
+                       </ul>
+                   </div>
+                  <div class="flex gap-2 mt-4">
+                      <button class="btn-add-payment w-full bg-green-500 text-white py-1.5 rounded-md text-sm" data-id="${cliente.id}">Añadir Pago</button>
+                      <button class="btn-pago-completo w-full bg-blue-500 text-white py-1.5 rounded-md text-sm" data-id="${cliente.id}">Pago Completo</button>
+                  </div>
+              `;
+              listaPendientesContainer.appendChild(card);
+          });
+      };
+      
+      const renderGastos = () => {
+          const { start, end } = getRangeFromPeriod(gastosConfig);
+          const gastosFiltrados = gastos.filter(g => {
+              if (!g.fecha) return false;
+              const fechaGasto = new Date(g.fecha + 'T00:00:00');
+              return start && end && fechaGasto >= start && fechaGasto < end;
+          });
+
+          listaGastosContainer.innerHTML = '';
+          if (gastosFiltrados.length === 0) {
+              listaGastosContainer.innerHTML = `<p class="text-center text-gray-500 py-8">No hay gastos en este periodo.</p>`;
+              return;
+          }
+          const totalGastos = gastosFiltrados.reduce((sum, g) => sum + (g.monto || 0), 0);
+          const header = document.createElement('div');
+          header.className = 'mb-4 pb-2 border-b';
+          header.innerHTML = `<p class="font-semibold text-lg">Total de Gastos: <span class="text-red-600">${formatCurrency(totalGastos)}</span></p>`;
+          listaGastosContainer.appendChild(header);
+
+          gastosFiltrados.sort((a,b) => new Date(b.fecha) - new Date(a.fecha)).forEach(gasto => {
+              const gastoDiv = document.createElement('div');
+              gastoDiv.className = "flex justify-between items-center bg-gray-50 p-3 rounded-lg";
+              gastoDiv.innerHTML = `
+                <div>
+                    <p class="font-medium">${gasto.descripcion}</p>
+                    <p class="text-sm text-gray-500">${formatDate(gasto.fecha)}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <p class="font-semibold text-red-600">${formatCurrency(gasto.monto)}</p>
+                    <button class="btn-del-gasto bg-red-500 text-white px-3 py-1 rounded-md hover:bg-red-600 text-sm" data-id="${gasto.id}">Eliminar</button>
+                </div>
+              `;
+              listaGastosContainer.appendChild(gastoDiv);
+          });
+      };
+
+      const renderDashboard = () => {
+          const { start, end } = getRangeFromPeriod(dashConfig);
+          if (!start || !end) {
+              dashboardDisplay.innerHTML = `<p class="text-center text-gray-500 py-8">Selecciona un periodo válido.</p>`;
+              return;
+          }
+
+          const clientesEnRango = clientes.filter(c => {
+              if(!c.fecha) return false;
+              const d = new Date(c.fecha + 'T00:00:00');
+              return d >= start && d < end;
+          });
+          const gastosEnRango = gastos.filter(g => {
+              if(!g.fecha) return false;
+              const d = new Date(g.fecha + 'T00:00:00');
+              return d >= start && d < end;
+          });
+
+          let totalIngresos = 0;
+          let totalPendiente = 0;
+          
+          clientesEnRango.forEach(c => {
+              const pagado = (c.pagos || []).reduce((sum, p) => sum + (p.monto || 0), 0);
+              totalIngresos += pagado;
+              totalPendiente += Math.max(0, (c.precio || 0) - pagado);
+          });
+
+          const totalGastos = gastosEnRango.reduce((sum, g) => sum + (g.monto || 0), 0);
+          const totalGanancia = totalIngresos - totalGastos;
+          
+          dashboardDisplay.innerHTML = `
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                  <div class="bg-blue-50 p-6 rounded-xl shadow-lg border-l-4 border-blue-500">
+                      <p class="text-sm font-medium text-blue-800">Ingresos Totales</p>
+                      <p class="text-2xl lg:text-3xl font-bold text-blue-900 mt-2">${formatCurrency(totalIngresos)}</p>
+                  </div>
+                  <div class="bg-yellow-50 p-6 rounded-xl shadow-lg border-l-4 border-yellow-500">
+                      <p class="text-sm font-medium text-yellow-800">Pendiente por Cobrar</p>
+                      <p class="text-2xl lg:text-3xl font-bold text-yellow-900 mt-2">${formatCurrency(totalPendiente)}</p>
+                  </div>
+                   <div class="bg-red-50 p-6 rounded-xl shadow-lg border-l-4 border-red-500">
+                      <p class="text-sm font-medium text-red-800">Gastos Totales</p>
+                      <p class="text-2xl lg:text-3xl font-bold text-red-900 mt-2">${formatCurrency(totalGastos)}</p>
+                  </div>
+                  <div class="bg-green-50 p-6 rounded-xl shadow-lg border-l-4 border-green-500">
+                      <p class="text-sm font-medium text-green-800">Ganancias Netas</p>
+                      <p class="text-2xl lg:text-3xl font-bold text-green-900 mt-2">${formatCurrency(totalGanancia)}</p>
+                  </div>
+              </div>
+          `;
+      };
+      
+      const renderAll = () => {
+          renderClientes();
+          renderPendientes();
+          renderGastos();
+          renderDashboard();
+          updateExportPreview();
+      };
+      
+      const renderDatabaseResults = (resultados) => {
+          databaseResults.innerHTML = '';
+          if (!resultados || resultados.length === 0) {
+              databaseResults.innerHTML = '<p class="text-center text-gray-500 py-8 col-span-full">No se encontraron resultados.</p>';
+              return;
+          }
+          resultados.forEach(c => {
+              const div = document.createElement('div');
+              div.className = 'bg-white p-4 rounded-xl shadow';
+              div.innerHTML = `
+                  <p class="font-semibold">${c.nombre || ''}</p>
+                  <p class="text-sm text-gray-500">${c.colonia || ''}</p>
+                  <p class="text-sm mt-2">Tel: ${c.telefono || '-'}</p>
+                  <p class="text-sm">Dirección: ${c.direccion || '-'}</p>
+                  <p class="text-sm mt-2 font-medium">Servicio: ${formatDate(c.fecha)} por ${formatCurrency(c.precio)} (${c.lavadoras || '-'} kg)</p>
+              `;
+              databaseResults.appendChild(div);
+          });
+      };
+
+      // --- EVENT HANDLERS & LOGIC ---
+
+      const handleClienteFormSubmit = async (e) => {
+          e.preventDefault();
+          const newCliente = {
+              nombre: document.getElementById('cliente-nombre').value,
+              telefono: document.getElementById('cliente-telefono').value,
+              colonia: document.getElementById('cliente-colonia').value,
+              direccion: document.getElementById('cliente-direccion').value,
+              horas: document.getElementById('cliente-paquete').value,
+              precio: document.getElementById('cliente-precio').value,
+              fecha: document.getElementById('cliente-fecha').value || getTodayString(),
+              lavadoras: document.getElementById('cliente-lavadora').value,
+              pagos: []
+          };
+          try {
+              const { data, error } = await sb.from('clientes').insert([newCliente]).select('*');
+              if (error) throw error;
+              clientes.push(data[0]);
+              renderAll();
+              formCliente.reset();
+          } catch (err) {
+              console.error('Error guardando cliente:', err);
+              alert('No se pudo guardar el cliente.');
+          }
+      };
+      
+      const handleDeleteCliente = (id) => {
+          showConfirmModal('¿Seguro que quieres eliminar este cliente y todos sus pagos?', async () => {
+              try {
+                  const { error } = await sb.from('clientes').delete().eq('id', id);
+                  if (error) throw error;
+                  clientes = clientes.filter(c => c.id != id);
+                  renderAll();
+              } catch (err) {
+                  console.error('Error eliminando cliente:', err);
+                  alert('No se pudo eliminar el cliente.');
+              }
+          });
+      };
+      
+      const openEditCliente = (id) => {
+          const c = clientes.find(x => x.id == id);
+          if (!c) return;
+          editForm.querySelector('#edit-id').value = c.id;
+          editForm.querySelector('#edit-nombre').value = c.nombre || '';
+          editForm.querySelector('#edit-telefono').value = c.telefono || '';
+          editForm.querySelector('#edit-colonia').value = c.colonia || '';
+          editForm.querySelector('#edit-direccion').value = c.direccion || '';
+          editForm.querySelector('#edit-horas').value = c.horas || 0;
+          editForm.querySelector('#edit-precio').value = c.precio || 0;
+          editForm.querySelector('#edit-fecha').value = c.fecha || '';
+          editForm.querySelector('#edit-lavadora').value = (c.lavadoras || '11').toString();
+          showModal(editModal);
+      };
+
+      const handleEditFormSubmit = async (e) => {
+          e.preventDefault();
+          const id = editForm.querySelector('#edit-id').value;
+          const updatedCliente = {
+              nombre: editForm.querySelector('#edit-nombre').value,
+              telefono: editForm.querySelector('#edit-telefono').value,
+              colonia: editForm.querySelector('#edit-colonia').value,
+              direccion: editForm.querySelector('#edit-direccion').value,
+              horas: parseInt(editForm.querySelector('#edit-horas').value),
+              precio: parseFloat(editForm.querySelector('#edit-precio').value),
+              fecha: editForm.querySelector('#edit-fecha').value,
+              lavadoras: editForm.querySelector('#edit-lavadora').value,
+          };
+
+          try {
+              const { error } = await sb.from('clientes').update(updatedCliente).eq('id', id);
+              if (error) throw error;
+              
+              const index = clientes.findIndex(c => c.id == id);
+              if (index !== -1) {
+                  clientes[index] = { ...clientes[index], ...updatedCliente };
+              }
+              renderAll();
+              hideModal(editModal);
+
+          } catch (err) {
+              console.error("Error updating client:", err);
+              alert("No se pudo actualizar el cliente.");
+          }
+      };
+      
+      const handlePaymentFormSubmit = async (e) => {
+          e.preventDefault();
+          const clienteId = paymentForm.querySelector('#payment-cliente-id').value;
+          const monto = parseFloat(paymentForm.querySelector('#payment-amount').value || '0');
+          const cliente = clientes.find(c => c.id == clienteId);
+
+          if (!cliente || isNaN(monto) || monto <= 0) {
+              alert('Monto inválido');
+              return;
+          }
+
+          const nuevosPagos = [...(cliente.pagos || []), { monto: monto, fecha: getTodayString() }];
+
+          try {
+              const { error } = await sb.from('clientes').update({ pagos: nuevosPagos }).eq('id', clienteId);
+              if (error) throw error;
+              cliente.pagos = nuevosPagos;
+              renderAll();
+              hideModal(paymentModal);
+          } catch (err) {
+              console.error('Error guardando pago:', err);
+              alert('No se pudo guardar el pago.');
+          }
+      };
+
+      const handlePagoCompleto = async (id) => {
+          const cliente = clientes.find(c => c.id == id);
+          if (!cliente) return;
+          
+          const pagado = (cliente.pagos || []).reduce((sum, p) => sum + (p.monto || 0), 0);
+          const pendiente = Math.max(0, (cliente.precio || 0) - pagado);
+          
+          if (pendiente <= 0) {
+              alert('Este cliente ya ha pagado por completo.');
+              return;
+          }
+
+          const nuevosPagos = [...(cliente.pagos || []), { monto: pendiente, fecha: getTodayString() }];
+
+          try {
+              const { error } = await sb.from('clientes').update({ pagos: nuevosPagos }).eq('id', id);
+              if (error) throw error;
+              cliente.pagos = nuevosPagos;
+              renderAll();
+          } catch (err) {
+              console.error('Error registrando pago completo:', err);
+              alert('No se pudo registrar el pago completo.');
+          }
+      };
+
+      const handleGastoFormSubmit = async (e) => {
+          e.preventDefault();
+          const newGasto = {
+              descripcion: document.getElementById('gasto-descripcion').value,
+              monto: parseFloat(document.getElementById('gasto-monto').value),
+              fecha: document.getElementById('gasto-fecha').value || getTodayString()
+          };
+          try {
+              const { data, error } = await sb.from('gastos').insert([newGasto]).select();
+              if (error) throw error;
+              gastos.push(data[0]);
+              renderAll();
+              formGasto.reset();
+          } catch (err) {
+              console.error('Error al guardar gasto:', err);
+              alert('No se pudo guardar el gasto.');
+          }
+      };
+
+      const handleOcrFile = async (file) => {
+          if (!file) return;
+          ocrStatus.textContent = 'Reconociendo texto...';
+          try {
+              const { data: { text } } = await Tesseract.recognize(file, 'spa');
+              const lines = (text || '').split('\n').map(s => s.trim()).filter(s => s.length > 2);
+              
+              if (lines.length === 0) {
+                  ocrStatus.textContent = 'No se detectó texto útil.';
+                  return;
+              }
+
+              const nuevosClientes = lines.map(line => {
+                  const nombre = line.replace(/[\d$(),.-]/g, '').trim();
+                  const telefono = (line.match(/\d{10}/) || [''])[0];
+                  return {
+                      nombre: nombre || 'Cliente OCR',
+                      telefono: telefono,
+                      colonia: '',
+                      direccion: '',
+                      horas: 3,
+                      precio: 60,
+                      fecha: getTodayString(),
+                      lavadoras: '11',
+                      pagos: [],
+                      notas: '(Registrado por OCR)'
+                  };
+              }).filter(c => c.nombre !== 'Cliente OCR');
+              
+              if (nuevosClientes.length === 0) {
+                   ocrStatus.textContent = 'No se pudo extraer información de clientes.';
+                   return;
+              }
+
+              const { data, error } = await sb.from('clientes').insert(nuevosClientes).select();
+              if (error) throw error;
+              clientes.push(...data);
+              renderAll();
+              ocrStatus.textContent = `Se registraron ${data.length} clientes.`;
+          } catch (err) {
+              console.error(err);
+              ocrStatus.textContent = 'Error en el reconocimiento de imagen.';
+          }
+      };
+      
+      const buscarEnBase = async () => {
+          const nombre = document.getElementById('search-nombre').value.trim();
+          const colonia = document.getElementById('search-colonia').value.trim();
+          
+          if (!nombre && !colonia) {
+              renderDatabaseResults([]);
+              return;
+          }
+
+          let query = sb.from('clientes').select('*').limit(20);
+          if (nombre) query = query.ilike('nombre', `%${nombre}%`);
+          if (colonia) query = query.ilike('colonia', `%${colonia}%`);
+
+          const { data, error } = await query;
+          if (error) {
+              databaseResults.innerHTML = `<p class="text-red-500">Error: ${error.message}</p>`;
+              return;
+          }
+          renderDatabaseResults(data);
+      };
+      
+      const handleExport = () => {
+          const { start, end } = getRangeFromPeriod(exportConfig);
+          if (!start || !end) {
+              alert("Por favor selecciona un rango de fechas válido.");
+              return;
+          }
+          const clientesExport = clientes.filter(c => {
+              const d = new Date(c.fecha + 'T00:00:00');
+              return d >= start && d < end;
+          });
+          const gastosExport = gastos.filter(g => {
+              const d = new Date(g.fecha + 'T00:00:00');
+              return d >= start && d < end;
+          });
+
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(clientesExport), 'Clientes');
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(gastosExport), 'Gastos');
+          XLSX.writeFile(wb, `Reporte_BurbujaFeliz_${getTodayString()}.xlsx`);
+      };
+
+      const updateExportPreview = () => {
+          const summaryEl = document.getElementById('export-summary');
+          if(!summaryEl) return;
+          const { start, end } = getRangeFromPeriod(exportConfig);
+          if (!start || !end) {
+              summaryEl.textContent = 'Selecciona un periodo.';
+              return;
+          }
+          const cls = clientes.filter(c => new Date(c.fecha + 'T00:00:00') >= start && new Date(c.fecha + 'T00:00:00') < end).length;
+          const gs = gastos.filter(g => new Date(g.fecha + 'T00:00:00') >= start && new Date(g.fecha + 'T00:00:00') < end).length;
+          summaryEl.textContent = `Se exportarán ${cls} clientes y ${gs} gastos.`;
+      };
+      
+      const setupFilterControls = (containerId, btnClass, configObject, renderFn) => {
+          const container = document.getElementById(containerId);
+          if (!container) return;
+          
+          const filterGroup = container.querySelector('.flex-wrap');
+
+          filterGroup.addEventListener('click', (e) => {
+              if (e.target.classList.contains(btnClass)) {
+                  configObject.period = e.target.dataset.period;
+                  
+                  filterGroup.querySelectorAll(`.${btnClass}`).forEach(b => {
+                      b.classList.remove('bg-blue-500', 'text-white');
+                      b.classList.add('bg-white', 'text-gray-700');
+                  });
+                  e.target.classList.add('bg-blue-500', 'text-white');
+                  e.target.classList.remove('bg-white', 'text-gray-700');
+
+                  const selectorContainer = container.querySelector('[id^="filtro-"]');
+                  if(selectorContainer) updateDateSelector(selectorContainer, configObject, renderFn);
+                  renderFn();
+              }
+          });
+          const selectorContainer = container.querySelector('[id^="filtro-"]');
+          if(selectorContainer) updateDateSelector(selectorContainer, configObject, renderFn);
+      };
+
+      const updateDateSelector = (container, config, renderFn) => {
+          container.innerHTML = '';
+          let input;
+          const today = new Date();
+          switch (config.period) {
+              case 'day':
+                  input = document.createElement('input');
+                  input.type = 'date';
+                  input.className = 'px-4 py-2 border rounded-lg w-full sm:w-auto';
+                  input.value = config.date || getTodayString();
+                  input.addEventListener('change', e => { config.date = e.target.value; renderFn(); });
+                  container.appendChild(input);
+                  break;
+              case 'week':
+                  // Selector de semana del mes
+                  const month = config.month || `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+                  const [year, monthNum] = month.split('-').map(Number);
+                  const firstDay = new Date(year, monthNum - 1, 1);
+                  const lastDay = new Date(year, monthNum, 0);
+                  let weeks = [];
+                  let start = new Date(firstDay);
+                  while (start <= lastDay) {
+                      let end = new Date(start);
+                      end.setDate(end.getDate() + 6);
+                      if (end > lastDay) end = new Date(lastDay);
+                      weeks.push({
+                          label: `${start.getDate()}-${end.getDate()} ${start.toLocaleString('es-MX', { month: 'long' })}`,
+                          value: start.toISOString().split('T')[0]
+                      });
+                      start.setDate(start.getDate() + 7);
+                  }
+                  const select = document.createElement('select');
+                  select.className = 'px-4 py-2 border rounded-lg w-full sm:w-auto';
+                  weeks.forEach(w => {
+                      const option = document.createElement('option');
+                      option.value = w.value;
+                      option.textContent = w.label;
+                      select.appendChild(option);
+                  });
+                  select.value = config.week || weeks[0].value;
+                  select.addEventListener('change', e => { config.week = e.target.value; renderFn(); });
+                  container.appendChild(select);
+                  // Selector de mes para cambiar el mes de las semanas
+                  const monthInput = document.createElement('input');
+                  monthInput.type = 'month';
+                  monthInput.className = 'ml-2 px-4 py-2 border rounded-lg w-full sm:w-auto';
+                  monthInput.value = month;
+                  monthInput.addEventListener('change', e => {
+                      config.month = e.target.value;
+                      config.week = '';
+                      updateDateSelector(container, config, renderFn);
+                      renderFn();
+                  });
+                  container.appendChild(monthInput);
+                  break;
+              case 'month':
+                  input = document.createElement('input');
+                  input.type = 'month';
+                  input.className = 'px-4 py-2 border rounded-lg w-full sm:w-auto';
+                  input.value = config.month || `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+                  input.addEventListener('change', e => { config.month = e.target.value; renderFn(); });
+                  container.appendChild(input);
+                  break;
+              case 'year':
+                  input = document.createElement('input');
+                  input.type = 'number';
+                  input.placeholder = 'Año';
+                  input.className = 'px-4 py-2 border rounded-lg w-full sm:w-auto';
+                  input.value = config.year || today.getFullYear();
+                  input.addEventListener('change', e => { config.year = e.target.value; renderFn(); });
+                  container.appendChild(input);
+                  break;
+          }
+      };
+
+
+      // --- EVENT LISTENERS ---
+      
+      // Navigation
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchSection(btn.dataset.target))
+      });
+      mobileMenuButton.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+      
+      // Forms
+      formCliente.addEventListener('submit', handleClienteFormSubmit);
+      formGasto.addEventListener('submit', handleGastoFormSubmit);
+      paymentForm.addEventListener('submit', handlePaymentFormSubmit);
+      editForm.addEventListener('submit', handleEditFormSubmit);
+
+      // Modals
+      confirmModal.querySelector('#modal-btn-cancel').addEventListener('click', () => hideModal(confirmModal));
+      confirmModal.querySelector('#modal-btn-confirm').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        hideModal(confirmModal);
+      });
+      paymentModal.querySelector('#payment-modal-btn-cancel').addEventListener('click', () => hideModal(paymentModal));
+      editModal.querySelector('#edit-modal-btn-cancel').addEventListener('click', () => hideModal(editModal));
+
+      // Client list actions (event delegation)
+      listaClientesContainer.addEventListener('click', e => {
+          const target = e.target.closest('button');
+          if (!target) return;
+          const id = target.dataset.id;
+          if (target.classList.contains('btn-del-cliente')) handleDeleteCliente(id);
+          if (target.classList.contains('btn-edit-cliente')) openEditCliente(id);
+          if (target.classList.contains('btn-add-payment')) {
+              paymentForm.querySelector('#payment-cliente-id').value = id;
+              document.getElementById('payment-modal-title').textContent = `Abono para ${clientes.find(c=>c.id==id)?.nombre}`;
+              showModal(paymentModal);
+          }
+          if (target.classList.contains('btn-pago-completo')) handlePagoCompleto(id);
+      });
+      
+      // Pending list actions
+      listaPendientesContainer.addEventListener('click', e => {
+          const target = e.target.closest('button');
+          if (!target) return;
+          const id = target.dataset.id;
+          if (target.classList.contains('btn-add-payment')) {
+              paymentForm.querySelector('#payment-cliente-id').value = id;
+              document.getElementById('payment-modal-title').textContent = `Abono para ${clientes.find(c=>c.id==id)?.nombre}`;
+              showModal(paymentModal);
+          }
+          if (target.classList.contains('btn-pago-completo')) handlePagoCompleto(id);
+      });
+
+      // OCR
+      document.getElementById('btn-upload-file').addEventListener('click', () => ocrInput.click());
+      document.getElementById('btn-open-camera').addEventListener('click', () => ocrCameraInput.click());
+      ocrInput.addEventListener('change', e => handleOcrFile(e.target.files[0]));
+      ocrCameraInput.addEventListener('change', e => handleOcrFile(e.target.files[0]));
+
+      // Filters
+      document.getElementById('filtro-clientes-dia').addEventListener('change', e => {
+          filtroClientesDia = e.target.value;
+          renderClientes();
+      });
+      document.getElementById('btn-limpiar-filtro-dia').addEventListener('click', () => {
+          document.getElementById('filtro-clientes-dia').value = '';
+          filtroClientesDia = '';
+          renderClientes();
+      });
+      
+      setupFilterControls('dashboard', 'dash-period-btn', dashConfig, renderDashboard);
+      setupFilterControls('pendientes', 'pago-period-btn', pendientesConfig, renderPendientes);
+      setupFilterControls('gastos', 'gasto-period-btn', gastosConfig, renderGastos);
+      
+      // Database Search
+      document.getElementById('search-nombre').addEventListener('input', buscarEnBase);
+      document.getElementById('search-colonia').addEventListener('input', buscarEnBase);
+      
+      // Export
+      document.getElementById('btn-exportar').addEventListener('click', handleExport);
+      const exportContainer = document.querySelector('#utilidades');
+      exportContainer.querySelectorAll('.period-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+              exportConfig.period = btn.dataset.period;
+              exportContainer.querySelectorAll('.period-btn').forEach(b => {
+                  b.classList.remove('bg-blue-500', 'text-white');
+                  b.classList.add('bg-white', 'text-gray-700');
+              });
+              btn.classList.add('bg-blue-500', 'text-white');
+              btn.classList.remove('bg-white', 'text-gray-700');
+              
+              const customRange = document.getElementById('export-custom-range');
+              customRange.classList.toggle('hidden', exportConfig.period !== 'custom');
+              updateExportPreview();
+          });
+      });
+      document.getElementById('export-date-start').addEventListener('change', e => {
+          exportConfig.start = e.target.value;
+          updateExportPreview();
+      });
+       document.getElementById('export-date-end').addEventListener('change', e => {
+          exportConfig.end = e.target.value;
+          updateExportPreview();
+      });
+
+      // Gastos list actions
+      listaGastosContainer.addEventListener('click', async e => {
+          const target = e.target.closest('button');
+          if (!target) return;
+          if (target.classList.contains('btn-del-gasto')) {
+              const id = target.dataset.id;
+              showConfirmModal('¿Seguro que quieres eliminar este gasto?', async () => {
+                  try {
+                      const { error } = await sb.from('gastos').delete().eq('id', id);
+                      if (error) throw error;
+                      gastos = gastos.filter(g => g.id != id);
+                      renderGastos();
+                      renderDashboard();
+                  } catch (err) {
+                      alert('No se pudo eliminar el gasto.');
+                  }
+              });
+          }
+      });
+
+      // --- INITIALIZATION ---
+      const init = async () => {
+          dashboardDisplay.innerHTML = `<p class="text-center text-gray-500 py-8">Cargando datos...</p>`;
+          try {
+              const [clientesRes, gastosRes, pagosArchivadosRes] = await Promise.all([
+                  sb.from('clientes').select('*'),
+                  sb.from('gastos').select('*'),
+                  sb.from('pagos_archivados').select('*')
+              ]);
+
+              if (clientesRes.error) throw new Error(`Clientes: ${clientesRes.error.message}`);
+              if (gastosRes.error) throw new Error(`Gastos: ${gastosRes.error.message}`);
+              if (pagosArchivadosRes.error) console.warn("No se pudo cargar 'pagos_archivados'. Puede que la tabla no exista.");
+
+              clientes = clientesRes.data || [];
+              gastos = gastosRes.data || [];
+              pagosArchivados = pagosArchivadosRes.data || [];
+              
+              // Set initial date for filters
+              const today = getTodayString();
+              document.getElementById('cliente-fecha').value = today;
+              document.getElementById('gasto-fecha').value = today;
+              document.getElementById('filtro-clientes-dia').value = today;
+              filtroClientesDia = today;
+              dashConfig.date = today;
+              pendientesConfig.date = today;
+              gastosConfig.date = today;
+              
+              // Populate mobile menu
+              const desktopNav = document.querySelector('#sidebar nav');
+              mobileMenu.innerHTML = desktopNav.innerHTML;
+              mobileMenu.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchSection(btn.dataset.target));
+              });
+
+              renderAll();
+          } catch (err) {
+              console.error('Error al inicializar:', err);
+              dashboardDisplay.innerHTML = `<div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4" role="alert"><p class="font-bold">Error de Carga</p><p>${err.message}</p></div>`;
+          }
+      };
+
+      init();
+    });
+  </script>
+</body>
+</html>
+
